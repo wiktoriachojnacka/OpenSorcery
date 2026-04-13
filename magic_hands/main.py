@@ -39,13 +39,45 @@ def apply_chromatic_aberration(frame, shift=2):
     return result
 
 
+def list_cameras(max_index=5):
+    """Try to open cameras 0..max_index and return list of working indexes."""
+    working = []
+    for i in range(max_index + 1):
+        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        if cap.isOpened():
+            ret, _ = cap.read()
+            if ret:
+                working.append(i)
+            cap.release()
+    return working
+
+
 def main():
-    cap = cv2.VideoCapture(0)
+    # Camera index from CLI (default 0)
+    cam_index = 0
+    if len(sys.argv) > 1:
+        arg = sys.argv[1]
+        if arg == "--list":
+            print("Scanning cameras...")
+            found = list_cameras()
+            print(f"Working camera indexes: {found}")
+            print("Run: python main.py <index>")
+            sys.exit(0)
+        try:
+            cam_index = int(arg)
+        except ValueError:
+            print(f"Invalid camera index: {arg}")
+            sys.exit(1)
+
+    print(f"Opening camera {cam_index}...")
+    # CAP_DSHOW is faster/more reliable on Windows
+    cap = cv2.VideoCapture(cam_index, cv2.CAP_DSHOW)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
     if not cap.isOpened():
-        print("Error: Cannot open camera.")
+        print(f"Error: Cannot open camera {cam_index}.")
+        print("Try: python main.py --list  (to see available cameras)")
         sys.exit(1)
 
     actual_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
