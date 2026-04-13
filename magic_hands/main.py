@@ -22,10 +22,7 @@ import numpy as np
 from hand_tracker import HandTracker
 from particles import Particles
 from clap_detector import ClapDetector
-from effects.electric_webs import ElectricWebs
-from effects.bendy_fabric import BendyFabric
-from effects.galaxy import Galaxy
-from effects.dr_strange import DrStrange
+from effects.gesture_vfx import GestureVFX
 
 
 def apply_chromatic_aberration(frame, shift=2):
@@ -88,9 +85,7 @@ def main():
     particles = Particles(limit=800)
     clap_detector = ClapDetector()
 
-    effects = [ElectricWebs(), BendyFabric(), Galaxy(), DrStrange()]
-    current_idx = 0
-    current_effect = effects[current_idx]
+    current_effect = GestureVFX()
 
     dark_bg = False
     chroma_ab = False
@@ -99,7 +94,12 @@ def main():
     fps_val = 0
 
     print(f"Effect: {current_effect.name}")
-    print("Keys: 1-4 effects, D dark, C chroma, S screenshot, Q quit")
+    print("Gestures drive the visuals:")
+    print("  - Distance between hands  -> bond strength")
+    print("  - Open hand vs fist        -> scattered vs focused energy")
+    print("  - Speed of movement        -> extra sparks")
+    print("  - Clap / hands snapping    -> flash ring + burst")
+    print("Keys: D dark bg, C chroma aberration, S screenshot, Q quit")
 
     while True:
         ret, frame = cap.read()
@@ -141,7 +141,7 @@ def main():
             frame = apply_chromatic_aberration(frame, shift=3)
 
         # HUD
-        cv2.putText(frame, f"[{current_idx + 1}] {current_effect.name}",
+        cv2.putText(frame, current_effect.name,
                      (15, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
                      (255, 255, 255), 2, cv2.LINE_AA)
         hand_count = len(hands_data)
@@ -178,14 +178,6 @@ def main():
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q') or key == 27:  # Q or ESC
             break
-        elif key == ord('1'):
-            current_idx = 0
-        elif key == ord('2'):
-            current_idx = 1
-        elif key == ord('3'):
-            current_idx = 2
-        elif key == ord('4'):
-            current_idx = 3
         elif key == ord('d'):
             dark_bg = not dark_bg
             print(f"Dark background: {'ON' if dark_bg else 'OFF'}")
@@ -196,10 +188,6 @@ def main():
             filename = f"screenshot_{int(time.time())}.png"
             cv2.imwrite(filename, frame)
             print(f"Screenshot saved: {filename}")
-
-        if current_idx != effects.index(current_effect):
-            current_effect = effects[current_idx]
-            print(f"Effect: {current_effect.name}")
 
         t += 1 / 30.0  # Approximate time increment
 
